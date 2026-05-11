@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; connect-src *;">
   <title>tr('Claude Usage')</title>
   <link rel="icon" type="image/svg+xml" href="resources/icon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -351,16 +352,15 @@
   // Declare icueEvents at top level FIRST (spec pattern), before any other code.
   // iCUE injects iCUE_initialized + properties before our script runs, so this
   // either fires when iCUE calls onICUEInitialized, or we boot manually below.
-  var icueEvents = {
-    onICUEInitialized: bootWidget,
-    onDataUpdated: function() {}
-  };
+if (typeof icueEvents === 'undefined') { window.icueEvents = {}; }
+icueEvents.onICUEInitialized = bootWidget;
+icueEvents.onDataUpdated = function() {};
 
-  var SCRAPER_URL = 'http://localhost:7878/usage.json';
+  var SCRAPER_URL = 'http://127.0.0.1:7878/usage.json';
   var POLL_MS = 60000;
 
   function renderMeters() {
-    var root = getComputedStyle(document.documentElement);
+    var root = document.documentElement.style;
     var pairs = [
       ['--pct-session', 'hero-session'],
       ['--pct-week-all', 'v-week-all'],
