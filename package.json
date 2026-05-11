@@ -1,0 +1,24 @@
+{
+  "name": "xeneon-claude-usage",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Scrapes Claude usage settings, serves a dashboard at localhost:7878 for the Corsair Xeneon Edge.",
+  "scripts": {
+    "login": "tsx src/login.ts",
+    "scrape": "tsx src/scrape.ts",
+    "start": "tsx src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "widget:validate": "icuewidget validate widget",
+    "widget:package": "icuewidget package widget"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "playwright": "^1.47.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.12.7",
+    "tsx": "^4.7.2",
+    "typescript": "^5.4.5"
+  }
+}

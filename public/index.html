@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Claude · Usage</title>
+<meta name="viewport" content="width=2560, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  /* ============================================================
+     CONFIG — swap these values once Playwright is wired in.
+     Percentages are 0–100. ETA strings are free text.
+     ============================================================ */
+  :root {
+    --pct-session: 2;
+    --pct-week-all: 9;
+    --pct-week-opus: 7;
+    --pct-week-sonnet: 0;
+
+    /* monochrome palette */
+    --ink: #f3f1ec;
+    --ink-dim: #a8a59c;
+    --ink-faint: #6a6862;
+    --paper: #0a0a0a;
+    --paper-2: #111111;
+    --line: #1f1e1c;
+    --accent: #d97757;
+    --accent-glow: rgba(217, 119, 87, 0.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+
+  /* The canvas is designed at 2560x720 (Xeneon Edge native).
+     If the URL window is sized differently, this scales proportionally. */
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .stage {
+    width: 2560px;
+    height: 720px;
+    position: relative;
+    background: var(--paper);
+    transform-origin: center center;
+  }
+
+  /* film grain overlay, very subtle */
+  .stage::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.95 0 0 0 0 0.95 0 0 0 0 0.95 0 0 0 0.04 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+    opacity: 0.5;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    z-index: 50;
+  }
+
+  /* hairline grid — barely there */
+  .stage::after {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(255,255,255,0.012) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,255,255,0.012) 1px, transparent 1px);
+    background-size: 80px 80px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .frame {
+    position: absolute;
+    inset: 40px 56px;
+    display: grid;
+    grid-template-columns: 1.1fr 2fr 1.2fr;
+    gap: 64px;
+    z-index: 10;
+  }
+
+  /* ---------- LEFT: identity / time ---------- */
+  .col.left {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid var(--line);
+    padding-right: 64px;
+  }
+
+  .brandline {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 14px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+  .brandline .dot {
+    width: 6px; height: 6px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 14px var(--accent-glow);
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.85); }
+  }
+
+  .wordmark {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .wordmark .hero-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+  .wordmark .hero-value {
+    font-size: 200px;
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: flex-start;
+  }
+  .wordmark .hero-value .sym {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 28px;
+    color: var(--accent);
+    font-weight: 400;
+    letter-spacing: 0;
+    margin-left: 10px;
+    margin-top: 14px;
+  }
+  .wordmark .hero-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wordmark .hero-sub .accent {
+    color: var(--accent);
+  }
+
+  .clock {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    letter-spacing: 0.14em;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    font-weight: 500;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .clock .time {
+    color: var(--ink);
+    font-size: 18px;
+    letter-spacing: 0.08em;
+  }
+
+  /* ---------- MIDDLE: meters ---------- */
+  .col.middle {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 64px;
+  }
+
+  .middle-header {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin-bottom: -8px;
+  }
+  .middle-header-label {
+    font-size: 14px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+  .middle-header-line {
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+
+  .meter {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+    column-gap: 32px;
+    row-gap: 14px;
+    align-items: end;
+  }
+
+  .meter .label {
+    font-size: 14px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    grid-column: 1 / 2;
+    font-weight: 500;
+  }
+  .meter .reset {
+    font-size: 12px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    grid-column: 2 / 3;
+    text-align: right;
+    align-self: end;
+    padding-bottom: 4px;
+    font-weight: 500;
+  }
+
+  .bar-wrap {
+    grid-column: 1 / 2;
+    height: 2px;
+    background: var(--line);
+    position: relative;
+    overflow: visible;
+  }
+  .bar {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 1.6s cubic-bezier(.2,.8,.2,1);
+    position: relative;
+    box-shadow: 0 0 12px var(--accent-glow);
+  }
+  .bar::after {
+    content: '';
+    position: absolute;
+    right: -1px; top: -3px;
+    width: 2px; height: 8px;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+  .bar-wrap::before {
+    /* tick marks at 25/50/75 */
+    content: '';
+    position: absolute;
+    inset: -3px 0 -3px 0;
+    background-image:
+      linear-gradient(to right, transparent 24.9%, var(--ink-faint) 24.9%, var(--ink-faint) 25.1%, transparent 25.1%),
+      linear-gradient(to right, transparent 49.9%, var(--ink-faint) 49.9%, var(--ink-faint) 50.1%, transparent 50.1%),
+      linear-gradient(to right, transparent 74.9%, var(--ink-faint) 74.9%, var(--ink-faint) 75.1%, transparent 75.1%);
+    pointer-events: none;
+  }
+
+  .pct {
+    grid-column: 2 / 3;
+    grid-row: 1 / 3;
+    align-self: center;
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 64px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    min-width: 180px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .pct .sym {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    font-size: 26px;
+    color: var(--ink-dim);
+    margin-left: 6px;
+    vertical-align: top;
+    position: relative;
+    top: 8px;
+  }
+
+  /* highlight session row */
+  .meter .pct .sym { color: var(--accent); }
+
+  /* ---------- RIGHT: session countdown / details ---------- */
+  .col.right {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-left: 1px solid var(--line);
+    padding-left: 64px;
+  }
+
+  .countdown-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .countdown-label {
+    font-size: 13px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+  .countdown {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 72px;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .countdown .unit {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    letter-spacing: 0.16em;
+    color: var(--ink-dim);
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+  .countdown .sep {
+    color: var(--accent);
+    font-family: 'Fraunces', serif;
+  }
+
+  .plan-stamp {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border: 1px solid var(--ink-faint);
+    border-radius: 999px;
+    font-size: 13px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-dim);
+    font-weight: 500;
+  }
+  .stamp .x { color: var(--accent); font-family: 'Fraunces', serif; font-style: italic; font-size: 16px; }
+  .footnote {
+    font-size: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 500;
+  }
+
+  /* corner ticks for "instrument" feel */
+  .tick {
+    position: absolute;
+    width: 14px; height: 14px;
+    border-color: var(--ink-faint);
+    border-style: solid;
+    z-index: 5;
+  }
+  .tick.tl { top: 16px; left: 16px; border-width: 1px 0 0 1px; }
+  .tick.tr { top: 16px; right: 16px; border-width: 1px 1px 0 0; }
+  .tick.bl { bottom: 16px; left: 16px; border-width: 0 0 1px 1px; }
+  .tick.br { bottom: 16px; right: 16px; border-width: 0 1px 1px 0; }
+
+  /* fade-in choreography */
+  .fade { opacity: 0; transform: translateY(6px); animation: fadein 1.2s cubic-bezier(.2,.8,.2,1) forwards; }
+  .fade.d1 { animation-delay: 0.1s; }
+  .fade.d2 { animation-delay: 0.25s; }
+  .fade.d3 { animation-delay: 0.4s; }
+  .fade.d4 { animation-delay: 0.55s; }
+  .fade.d5 { animation-delay: 0.7s; }
+  .fade.d6 { animation-delay: 0.85s; }
+  @keyframes fadein {
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* responsive scaling for non-native viewports (e.g. preview) */
+  @media (max-aspect-ratio: 32/9) {
+    .stage { transform: scale(min(calc(100vw / 2560), calc(100vh / 720))); }
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <span class="tick tl"></span>
+    <span class="tick tr"></span>
+    <span class="tick bl"></span>
+    <span class="tick br"></span>
+
+    <div class="frame">
+      <!-- LEFT -->
+      <div class="col left">
+        <div class="brandline fade d1">
+          <span class="dot"></span>
+          <span>Claude · Usage</span>
+        </div>
+
+        <div class="wordmark fade d2">
+          <span class="hero-label">Session</span>
+          <span class="hero-value"><span id="hero-session">0</span><span class="sym">%</span></span>
+          <span class="hero-sub">
+            <span class="accent">●</span>
+            <span>used of current window</span>
+          </span>
+        </div>
+
+        <div class="clock fade d3">
+          <span id="date">—</span>
+          <span class="time" id="time">—</span>
+        </div>
+      </div>
+
+      <!-- MIDDLE -->
+      <div class="col middle">
+        <div class="middle-header fade d2">
+          <span class="middle-header-label">Weekly limits</span>
+          <span class="middle-header-line"></span>
+        </div>
+
+        <div class="meter fade d3">
+          <div class="label">All models</div>
+          <div class="reset">resets sat 12:59</div>
+          <div class="bar-wrap"><div class="bar" data-pct-var="--pct-week-all"></div></div>
+          <div class="pct"><span id="v-week-all">0</span><span class="sym">%</span></div>
+        </div>
+
+        <div class="meter fade d4">
+          <div class="label">Sonnet only</div>
+          <div class="reset">resets sat 1:00</div>
+          <div class="bar-wrap"><div class="bar" data-pct-var="--pct-week-sonnet"></div></div>
+          <div class="pct"><span id="v-week-sonnet">0</span><span class="sym">%</span></div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="col right">
+        <div class="countdown-block fade d3">
+          <div class="countdown-label">Session resets in</div>
+          <div class="countdown">
+            <span id="cd-h">3</span><span class="unit">h</span>
+            <span class="sep">·</span>
+            <span id="cd-m">37</span><span class="unit">m</span>
+          </div>
+        </div>
+
+        <div class="plan-stamp fade d5">
+          <div class="stamp">
+            <span>Plan</span>
+            <span style="color: var(--ink-faint);">/</span>
+            <span style="color: var(--ink);">Max</span>
+            <span class="x">5×</span>
+          </div>
+          <div class="footnote">Wing Studios · Glasgow</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- Render meters from CSS vars ----------
+  function renderMeters() {
+    const root = getComputedStyle(document.documentElement);
+    const pairs = [
+      ['--pct-session', 'v-session'],
+      ['--pct-session', 'hero-session'],
+      ['--pct-week-all', 'v-week-all'],
+      ['--pct-week-sonnet', 'v-week-sonnet'],
+    ];
+    pairs.forEach(([cssVar, elId]) => {
+      const v = parseFloat(root.getPropertyValue(cssVar)) || 0;
+      const el = document.getElementById(elId);
+      if (el) el.textContent = v.toFixed(0);
+    });
+    document.querySelectorAll('.bar').forEach(bar => {
+      const v = parseFloat(root.getPropertyValue(bar.dataset.pctVar)) || 0;
+      requestAnimationFrame(() => { bar.style.width = Math.min(100, v) + '%'; });
+    });
+  }
+
+  // ---------- Apply scraped snapshot ----------
+  function applySnapshot(data) {
+    const r = document.documentElement.style;
+    if (data.session != null)    r.setProperty('--pct-session',     data.session);
+    if (data.weekAll != null)    r.setProperty('--pct-week-all',    data.weekAll);
+    if (data.weekOpus != null)   r.setProperty('--pct-week-opus',   data.weekOpus);
+    if (data.weekSonnet != null) r.setProperty('--pct-week-sonnet', data.weekSonnet);
+
+    // session reset text -> drives the right column countdown
+    if (data.sessionResetText) {
+      const el = document.getElementById('session-reset');
+      if (el) el.textContent = data.sessionResetText;
+      // try to parse "3 hr 37 min" or "3h 37m"
+      const m = String(data.sessionResetText).match(/(\d+)\s*h(?:r)?\s*(\d+)?\s*m?i?n?/i);
+      if (m) {
+        const h = m[1] || '0';
+        const min = m[2] || '0';
+        const cdh = document.getElementById('cd-h');
+        const cdm = document.getElementById('cd-m');
+        if (cdh) cdh.textContent = h;
+        if (cdm) cdm.textContent = min.padStart(2, '0');
+      }
+    }
+    renderMeters();
+  }
+
+  // ---------- Poll usage.json ----------
+  async function pollUsage() {
+    try {
+      const res = await fetch('/usage.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      applySnapshot(data);
+    } catch (e) {
+      // silent fail; keep showing whatever we last had
+      console.warn('usage poll failed:', e);
+    }
+  }
+  pollUsage();
+  setInterval(pollUsage, 60_000); // re-check the file once a minute
+
+  // ---------- Clock ----------
+  function tick() {
+    const now = new Date();
+    const opts = { weekday: 'short', day: '2-digit', month: 'short' };
+    const dateStr = now.toLocaleDateString('en-GB', opts).toUpperCase();
+    const timeStr = now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    document.getElementById('date').textContent = dateStr;
+    document.getElementById('time').textContent = timeStr;
+  }
+  setInterval(tick, 1000);
+  tick();
+
+  // ---------- Run ----------
+  renderMeters();
+</script>
+</body>
+</html>

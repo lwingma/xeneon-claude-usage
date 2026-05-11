@@ -1,0 +1,6 @@
+node_modules/
+.profile/
+public/usage.json
+dist/
+.DS_Store
+*.log
