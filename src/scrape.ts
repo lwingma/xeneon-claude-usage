@@ -41,8 +41,18 @@ export async function scrapeUsage(): Promise<UsageSnapshot> {
 
     const page = context.pages()[0] ?? await context.newPage();
     await page.goto(USAGE_URL, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await page.waitForLoadState('networkidle', { timeout: 30_000 }).catch(() => {});
-    await page.waitForTimeout(2000); // settle, let usage bars render
+
+    // The meters are rendered late, long after networkidle: real scrapes take
+    // ~35s. A fixed 2s settle raced them, and roughly half the runs read the
+    // page before it painted and wrote an all-null snapshot in ~6s. Wait for a
+    // percentage to actually be on the page rather than guessing at a delay.
+    await page
+      .waitForFunction(() => /\d+%\s*used/i.test(document.body.innerText), null, {
+        timeout: 60_000,
+        polling: 500,
+      })
+      .catch(() => {});
+    await page.waitForTimeout(500); // the other meters land alongside the first
 
     const bodyText = await page.evaluate(() => document.body.innerText);
 
