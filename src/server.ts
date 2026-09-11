@@ -45,7 +45,7 @@ async function runScrape() {
     console.log(`[scrape] ${new Date().toISOString()} ok in ${Date.now() - t0}ms`, {
       session: snap.session,
       weekAll: snap.weekAll,
-      weekSonnet: snap.weekSonnet,
+      weekFable: snap.weekFable,
     });
   } catch (err: any) {
     console.error(`[scrape] ${new Date().toISOString()} failed:`, err.message);

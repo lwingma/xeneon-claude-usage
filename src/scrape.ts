@@ -5,6 +5,7 @@ import { USER_DATA_DIR, USAGE_DATA_PATH, USAGE_URL } from './config.js';
 export interface UsageSnapshot {
   session: number | null;
   weekAll: number | null;
+  weekFable: number | null;
   weekOpus: number | null;
   weekSonnet: number | null;
   sessionResetText: string | null;
@@ -56,12 +57,18 @@ export async function scrapeUsage(): Promise<UsageSnapshot> {
 
     const bodyText = await page.evaluate(() => document.body.innerText);
 
+    // Labels as of 2026-09-11, when the page moved to claude.ai/new#settings/usage:
+    // "Current session", "This week" (was "All models"), "Fable this week" (new),
+    // and "Sonnet only" is gone. "This week" is matched case-sensitively so it
+    // does not land on the lowercase "this week" inside the Fable row.
     const snapshot: UsageSnapshot = {
       session: extractPctNear(bodyText, ['Current session']),
-      weekAll: extractPctNear(bodyText, ['All models']),
+      weekAll: extractPctNear(bodyText, ['This week', 'All models']),
+      weekFable: extractPctNear(bodyText, ['Fable this week']),
       weekOpus: null, // Max 5x has no separate Opus weekly limit
       weekSonnet: extractPctNear(bodyText, ['Sonnet only']),
-      sessionResetText: extractResetText(bodyText, /Resets?\s+in\s+([0-9]+\s*hr?\s*[0-9]*\s*m?i?n?)/i),
+      // Now "Resets at 2:10 PM"; the older "Resets in 4hr 12min" form is kept in case it returns.
+      sessionResetText: extractResetText(bodyText, /Resets?\s+(?:in\s+[0-9]+\s*hr?\s*[0-9]*\s*m?i?n?|at\s+[0-9]{1,2}:[0-9]{2}\s*[AP]M)/i),
       weekResetText: extractResetText(bodyText, /Resets?\s+(Sat|Sun|Mon|Tue|Wed|Thu|Fri)[^\n]*/i),
       scrapedAt: new Date().toISOString(),
     };

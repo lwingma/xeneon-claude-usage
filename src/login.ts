@@ -2,12 +2,12 @@ import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
-import { USER_DATA_DIR } from './config.js';
+import { USER_DATA_DIR, USAGE_URL } from './config.js';
 
 async function main() {
   console.log('\n[login] launching Chrome with a persistent profile.');
   console.log('[login] log in to claude.ai (do the Cloudflare check, sign in normally),');
-  console.log('[login] navigate to claude.ai/settings/usage, then return here.\n');
+  console.log('[login] navigate to claude.ai/new#settings/usage, then return here.\n');
 
   await fs.mkdir(USER_DATA_DIR, { recursive: true });
 
@@ -24,12 +24,12 @@ async function main() {
   await page.goto('https://claude.ai/login');
 
   const rl = readline.createInterface({ input, output });
-  await rl.question('press enter once you are logged in and have opened settings/usage... ');
+  await rl.question('press enter once you are logged in and have opened the usage page... ');
   rl.close();
 
   // try to confirm we can read the usage page
   try {
-    await page.goto('https://claude.ai/settings/usage', { waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await page.goto(USAGE_URL, { waitUntil: 'domcontentloaded', timeout: 30_000 });
     await page.waitForTimeout(2000);
     console.log('[login] usage page reachable. profile saved.');
   } catch (err) {

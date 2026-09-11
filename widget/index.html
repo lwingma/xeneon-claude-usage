@@ -12,7 +12,7 @@
   :root {
     --pct-session: 0;
     --pct-week-all: 0;
-    --pct-week-sonnet: 0;
+    --pct-week-fable: 0;
 
     --ink: #f3f1ec;
     --ink-dim: #a8a59c;
@@ -318,10 +318,10 @@
         </div>
 
         <div class="meter fade d4">
-          <div class="label">Sonnet only</div>
-          <div class="reset" id="reset-sonnet">—</div>
-          <div class="bar-wrap"><div class="bar" data-pct-var="--pct-week-sonnet"></div></div>
-          <div class="pct"><span id="v-week-sonnet">--</span><span class="sym">%</span></div>
+          <div class="label">Fable</div>
+          <div class="reset" id="reset-fable">—</div>
+          <div class="bar-wrap"><div class="bar" data-pct-var="--pct-week-fable"></div></div>
+          <div class="pct"><span id="v-week-fable">--</span><span class="sym">%</span></div>
         </div>
       </div>
 
@@ -364,7 +364,7 @@ icueEvents.onDataUpdated = function() {};
     var pairs = [
       ['--pct-session', 'hero-session'],
       ['--pct-week-all', 'v-week-all'],
-      ['--pct-week-sonnet', 'v-week-sonnet']
+      ['--pct-week-fable', 'v-week-fable']
     ];
     pairs.forEach(function(p) {
       var v = parseFloat(root.getPropertyValue(p[0]));
@@ -381,17 +381,30 @@ icueEvents.onDataUpdated = function() {};
     var r = document.documentElement.style;
     if (data.session != null)    r.setProperty('--pct-session',     data.session);
     if (data.weekAll != null)    r.setProperty('--pct-week-all',    data.weekAll);
-    if (data.weekSonnet != null) r.setProperty('--pct-week-sonnet', data.weekSonnet);
+    if (data.weekFable != null)  r.setProperty('--pct-week-fable',  data.weekFable);
     if (data.sessionResetText) {
-      var m = String(data.sessionResetText).match(/(\d+)\s*h(?:r)?\s*(\d+)?\s*m?i?n?/i);
+      var txt = String(data.sessionResetText);
+      var m = txt.match(/(\d+)\s*h(?:r)?\s*(\d+)?\s*m?i?n?/i);
+      var at = txt.match(/at\s+(\d{1,2}):(\d{2})\s*([AP]M)/i);
+      var h = null, mins = null;
       if (m) {
-        document.getElementById('cd-h').textContent = m[1] || '0';
-        document.getElementById('cd-m').textContent = (m[2] || '0').padStart(2, '0');
+        h = m[1] || '0'; mins = m[2] || '0';
+      } else if (at) {
+        // "Resets at 2:10 PM": next occurrence of that clock time, in the local zone.
+        var hh = parseInt(at[1], 10) % 12 + (at[3].toUpperCase() === 'PM' ? 12 : 0);
+        var t = new Date(); t.setHours(hh, parseInt(at[2], 10), 0, 0);
+        if (t.getTime() <= Date.now()) t.setDate(t.getDate() + 1);
+        var left = Math.max(0, Math.round((t.getTime() - Date.now()) / 60000));
+        h = String(Math.floor(left / 60)); mins = String(left % 60);
+      }
+      if (h !== null) {
+        document.getElementById('cd-h').textContent = h;
+        document.getElementById('cd-m').textContent = mins.padStart(2, '0');
       }
     }
     if (data.weekResetText) {
       var all = document.getElementById('reset-all');
-      var son = document.getElementById('reset-sonnet');
+      var son = document.getElementById('reset-fable');
       if (all) all.textContent = data.weekResetText.toLowerCase();
       if (son) son.textContent = data.weekResetText.toLowerCase();
     }
